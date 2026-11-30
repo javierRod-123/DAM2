@@ -26,19 +26,10 @@
 	</section>
 	<section name="Maven2ProjectWizardArchifactPage">
 		<list key="package">
-			<item value="com.accesodatos.hibernate.veterinaria"/>
-			<item value="com.accesodatos.hibernate.gimnasio"/>
-			<item value="com.accesodatos.hibernate.libros"/>
-			<item value="com.accesodatos.hibernate.otrareunionmas"/>
 		</list>
 		<list key="groupId">
-			<item value="com.accesodatos.hibernate"/>
 		</list>
 		<list key="artifactId">
-			<item value="veterinaria"/>
-			<item value="gimnasio"/>
-			<item value="libros"/>
-			<item value="otrareunionmas"/>
 		</list>
 		<list key="projectNameTemplate">
 			<item value="[artifactId]"/>
@@ -54,10 +45,12 @@
 	</section>
 	<section name="MavenProjectWizardArtifactPage">
 		<list key="groupId">
+			<item value="com.adat"/>
 		</list>
 		<list key="name">
 		</list>
 		<list key="artifactId">
+			<item value="ejerciciosclase"/>
 		</list>
 		<list key="projectNameTemplate">
 			<item value="[artifactId]"/>
