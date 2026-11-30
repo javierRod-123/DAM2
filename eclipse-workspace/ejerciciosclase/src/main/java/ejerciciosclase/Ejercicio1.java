@@ -10,16 +10,14 @@ public class Ejercicio1 {
 
 	public static void main(String[] args) {
 
-		String url = "jdbc:mysql://localhost:3306/bibliotecas?serverTimezone=UTC";
-		String usuario = "libro";
-		String clave = "test";
+		String url = "jdbc:mysql://localhost:3306/empresa?serverTimezone=UTC";
+		String usuario = "empresa";
+		String clave = "empresa";
 
 		try {
 			Class.forName("com.mysql.cj.jdbc.Driver");
 
 			Connection conexion = DriverManager.getConnection(url, usuario, clave);
-
-			conexion.close();
 
 			Statement sentencia = conexion.createStatement();
 
@@ -37,6 +35,7 @@ public class Ejercicio1 {
 
 			rs.close();
 			sentencia.close();
+			conexion.close();
 
 		} catch (ClassNotFoundException e) {
 			System.out.println("Error: no se ha encontrado el driver JDBC.");

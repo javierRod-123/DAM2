@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <qualifiedTypeNameHistroy>
-    <fullyQualifiedTypeName name="java.util.ArrayList"/>
-    <fullyQualifiedTypeName name="com.accesodatos.hibernate.otrareunionmas.dao.AbstractDao"/>
-    <fullyQualifiedTypeName name="com.accesodatos.hibernate.otrareunionmas.dao.SalaDao"/>
     <fullyQualifiedTypeName name="com.accesodatos.hibernate.libros.dominio.Autor"/>
     <fullyQualifiedTypeName name="com.accesodatos.hibernate.libros.dominio.Libro"/>
     <fullyQualifiedTypeName name="com.accesodatos.hibernate.libros.dao.AutorDao"/>
@@ -55,9 +52,12 @@
     <fullyQualifiedTypeName name="java.util.Optional"/>
     <fullyQualifiedTypeName name="com.accesodatos.hibernate.veterinaria.dominio.Tratamiento"/>
     <fullyQualifiedTypeName name="com.accesodatos.hibernate.veterinaria.dao.Dao"/>
+    <fullyQualifiedTypeName name="java.lang.Exception"/>
+    <fullyQualifiedTypeName name="java.sql.Statement"/>
+    <fullyQualifiedTypeName name="ejerciciosclase.Ejercicio4"/>
+    <fullyQualifiedTypeName name="java.util.Scanner"/>
     <fullyQualifiedTypeName name="java.sql.Connection"/>
     <fullyQualifiedTypeName name="java.sql.DriverManager"/>
-    <fullyQualifiedTypeName name="java.sql.Statement"/>
-    <fullyQualifiedTypeName name="java.lang.Exception"/>
+    <fullyQualifiedTypeName name="java.sql.PreparedStatement"/>
     <fullyQualifiedTypeName name="java.sql.ResultSet"/>
 </qualifiedTypeNameHistroy>
