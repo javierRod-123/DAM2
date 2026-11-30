@@ -26,7 +26,7 @@ public class Tratamiento {
 
 	private String descripcion;
 
-	@ManyToMany(mappedBy = "tratamiento")
+	@ManyToMany(mappedBy = "tratamientos")
 	private Set<Mascota> mascotas = new HashSet<Mascota>();
 
 	public Tratamiento() {
