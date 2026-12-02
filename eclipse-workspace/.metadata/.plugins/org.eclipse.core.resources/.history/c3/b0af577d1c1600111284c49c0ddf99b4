@@ -1,5 +1,0 @@
-package enunciadodefinitivo;
-
-public enum Sexo {
-	HOMBRE, MUJER
-}
