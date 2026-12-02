@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
+import com.example.navegation.componentes.model.SettingModel
 import kotlinx.serialization.Serializable
 
 // Screens.kt
@@ -22,3 +23,5 @@ object Home
 @Serializable
 data class Detail(val id: String)
 
+@Serializable
+data class Settings(val settingModel: SettingModel)
