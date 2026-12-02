@@ -1,0 +1,336 @@
+================================================================================
+CHULETA PRACTICA: JDBC + MYSQL (BD EMPRESA)
+================================================================================
+
+--------------------------------------------------------------------------------
+1. SCRIPT SQL: CREAR USUARIO, PERMISOS, TABLAS Y DATOS
+--------------------------------------------------------------------------------
+-- Ejecutar en phpMyAdmin / consola MySQL con un usuario con privilegios.
+-- Usar '%' permite conectarse tanto desde localhost como desde redes Docker.
+
+CREATE USER IF NOT EXISTS 'empresa'@'%' IDENTIFIED BY 'empresa';
+ALTER USER 'empresa'@'%' IDENTIFIED BY 'empresa';
+
+CREATE DATABASE IF NOT EXISTS `empresa`
+  DEFAULT CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE `empresa`;
+
+GRANT ALL PRIVILEGES ON `empresa`.* TO 'empresa'@'%';
+FLUSH PRIVILEGES;
+
+SET NAMES utf8mb4;
+SET time_zone = '+00:00';
+SET FOREIGN_KEY_CHECKS = 0;
+
+DROP TABLE IF EXISTS `empleados`;
+DROP TABLE IF EXISTS `departamentos`;
+
+CREATE TABLE `departamentos` (
+  `dept_no` TINYINT(2) NOT NULL PRIMARY KEY,
+  `dnombre` VARCHAR(15) DEFAULT NULL,
+  `loc`     VARCHAR(15) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `departamentos` (`dept_no`, `dnombre`, `loc`) VALUES
+  (10, 'CONTABILIDAD', 'SEVILLA'),
+  (20, 'INVESTIGACIÓN', 'MADRID'),
+  (30, 'VENTAS', 'BARCELONA'),
+  (40, 'PRODUCCIÓN', 'BILBAO');
+
+CREATE TABLE `empleados` (
+  `emp_no`    SMALLINT(4) NOT NULL PRIMARY KEY,
+  `apellido`  VARCHAR(10) DEFAULT NULL,
+  `oficio`    VARCHAR(10) DEFAULT NULL,
+  `dir`       SMALLINT(4) DEFAULT NULL,
+  `fecha_alt` DATE DEFAULT NULL,
+  `salario`   FLOAT(6,2) DEFAULT NULL,
+  `comision`  FLOAT(6,2) DEFAULT NULL,
+  `dept_no`   TINYINT(2) NOT NULL,
+  CONSTRAINT `FK_DEP` FOREIGN KEY (`dept_no`) REFERENCES `departamentos` (`dept_no`),
+  CONSTRAINT `FK_DIR` FOREIGN KEY (`dir`) REFERENCES `empleados` (`emp_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `empleados` (`emp_no`, `apellido`, `oficio`, `dir`, `fecha_alt`, `salario`, `comision`, `dept_no`) VALUES
+  (7839, 'REY',       'PRESIDENTE', NULL, '1991-11-17', 4100, NULL, 10),
+  (7566, 'JIMÉNEZ',   'DIRECTOR',   7839, '1991-04-02', 2900, NULL, 20),
+  (7698, 'NEGRO',     'DIRECTOR',   7839, '1991-05-01', 3005, NULL, 30),
+  (7782, 'CEREZO',    'DIRECTOR',   7839, '1991-06-09', 2885, NULL, 10),
+  (7934, 'MUÑOZ',     'EMPLEADO',   7782, '1992-01-23', 1690, NULL, 10),
+  (7902, 'FERNÁNDEZ', 'ANALISTA',   7566, '1991-12-03', 3000, NULL, 20),
+  (7788, 'GIL',       'ANALISTA',   7566, '1991-11-09', 3000, NULL, 20),
+  (7369, 'SÁNCHEZ',   'EMPLEADO',   7902, '1990-12-17', 1040, NULL, 20),
+  (7499, 'ARROYO',    'VENDEDOR',   7698, '1990-02-20', 1500, 390,  30),
+  (7521, 'SALA',      'VENDEDOR',   7698, '1991-02-22', 1625, 650,  30),
+  (7654, 'MARTÍN',    'VENDEDOR',   7698, '1991-09-29', 1600, 1020, 30),
+  (7844, 'TOVAR',     'VENDEDOR',   7698, '1991-09-08', 1350, 0,    30),
+  (7876, 'ALONSO',    'EMPLEADO',   7788, '1991-09-23', 1430, NULL, 20),
+  (7900, 'JIMENO',    'EMPLEADO',   7698, '1991-12-03', 1335, NULL, 30);
+
+SET FOREIGN_KEY_CHECKS = 1;
+COMMIT;
+
+
+--------------------------------------------------------------------------------
+2. PLANTILLA BASE PARA EMPEZAR RAPIDO (STATEMENT + RESULTSET)
+--------------------------------------------------------------------------------
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+
+public class PlantillaSelect {
+
+    public static void main(String[] args) {
+        String url = "jdbc:mysql://localhost/empresa?useUnicode=true&useJDBCCompliantTimezoneShift=true&useLegacyDatetimeCode=false&serverTimezone=UTC";
+        String usuario = "empresa";
+        String clave = "empresa";
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection conexion = DriverManager.getConnection(url, usuario, clave);
+            Statement sentencia = conexion.createStatement();
+
+            String sql = "SELECT apellido, oficio, salario FROM empleados WHERE dept_no = 10";
+            ResultSet rs = sentencia.executeQuery(sql);
+
+            while (rs.next()) {
+                String apellido = rs.getString("apellido");
+                String oficio = rs.getString("oficio");
+                float salario = rs.getFloat("salario");
+                System.out.printf("%s | %s | %.2f%n", apellido, oficio, salario);
+            }
+
+            rs.close();
+            sentencia.close();
+            conexion.close();
+        } catch (ClassNotFoundException e) {
+            System.out.println("Falta el driver MySQL (.jar en el build path).");
+            e.printStackTrace();
+        } catch (SQLException e) {
+            System.out.println("Error de conexion o consulta SQL.");
+            e.printStackTrace();
+        }
+    }
+}
+
+-- Reglas clave con Statement:
+-- * SELECT -> executeQuery(sql) devuelve ResultSet.
+-- * INSERT / UPDATE / DELETE -> executeUpdate(sql) devuelve int (filas afectadas).
+-- * Cerrar siempre DESPUES de terminar de leer: primero rs, luego sentencia, al final conexion.
+
+
+--------------------------------------------------------------------------------
+3. PREPAREDSTATEMENT: VARIOS PARAMETROS EN SELECT E INSERT
+--------------------------------------------------------------------------------
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+// --- A) SELECT con varios '?' (los indices empiezan en 1, de izquierda a derecha) ---
+String sqlSelect = "SELECT apellido, salario FROM empleados WHERE dept_no = ? AND oficio = ?";
+PreparedStatement psSelect = conexion.prepareStatement(sqlSelect);
+psSelect.setInt(1, 20);           // 1.a '?' -> dept_no
+psSelect.setString(2, "ANALISTA"); // 2.a '?' -> oficio
+
+ResultSet rs = psSelect.executeQuery();
+while (rs.next()) {
+    System.out.printf("%s -> %.2f%n", rs.getString("apellido"), rs.getFloat("salario"));
+}
+rs.close();
+psSelect.close();
+
+// --- B) INSERT con varios '?' y fecha actual con CURDATE() ---
+// Ojo: CURDATE() va fijo en el SQL, no lleva '?', asi que no tiene indice set...
+String sqlInsert = "INSERT INTO empleados (emp_no, apellido, oficio, dir, fecha_alt, salario, comision, dept_no) "
+                 + "VALUES (?, ?, ?, ?, CURDATE(), ?, ?, ?)";
+PreparedStatement psInsert = conexion.prepareStatement(sqlInsert);
+psInsert.setInt(1, 8005);          // 1.a '?' -> emp_no
+psInsert.setString(2, "PEREZ");    // 2.a '?' -> apellido
+psInsert.setString(3, "EMPLEADO"); // 3.a '?' -> oficio
+psInsert.setInt(4, 7839);          // 4.a '?' -> dir
+psInsert.setFloat(5, 1700.0f);     // 5.a '?' -> salario
+psInsert.setFloat(6, 0.0f);        // 6.a '?' -> comision
+psInsert.setInt(7, 10);            // 7.a '?' -> dept_no
+
+int filasInsertadas = psInsert.executeUpdate();
+System.out.println("Filas insertadas: " + filasInsertadas);
+psInsert.close();
+
+
+--------------------------------------------------------------------------------
+4. TRANSACCIONES: ATOMICIDAD CON COMMIT Y ROLLBACK
+--------------------------------------------------------------------------------
+// Desactivar autocommit hace que los cambios no se guarden hasta llamar a commit().
+// Si salta SQLException, rollback() deshace todo lo hecho dentro de la transaccion.
+
+conexion.setAutoCommit(false);
+
+String sqlDept = "INSERT INTO departamentos (dept_no, dnombre, loc) VALUES (?, ?, ?)";
+PreparedStatement ps = conexion.prepareStatement(sqlDept);
+
+try {
+    ps.setInt(1, 50);
+    ps.setString(2, "CALIDAD");
+    ps.setString(3, "SEVILLA");
+    ps.executeUpdate();
+
+    ps.setInt(1, 60);
+    ps.setString(2, "LOGISTICA");
+    ps.setString(3, "MALAGA");
+    ps.executeUpdate();
+
+    conexion.commit();
+    System.out.println("COMMIT realizado: todo guardado.");
+} catch (SQLException ex) {
+    System.out.println("Error en transaccion, haciendo ROLLBACK: " + ex.getMessage());
+    conexion.rollback();
+    System.out.println("ROLLBACK realizado: ningun cambio guardado.");
+} finally {
+    ps.close();
+    conexion.setAutoCommit(true);
+}
+
+
+--------------------------------------------------------------------------------
+5. CONSULTAS CON JOIN (COMBINAR EMPLEADOS Y DEPARTAMENTOS)
+--------------------------------------------------------------------------------
+// Ejemplo 1: Mostrar apellido, oficio, nombre del departamento y localidad
+String sqlJoin1 = "SELECT e.apellido, e.oficio, d.dnombre, d.loc "
+                + "FROM empleados e "
+                + "JOIN departamentos d ON e.dept_no = d.dept_no "
+                + "WHERE d.dept_no = ?";
+
+PreparedStatement psJoin1 = conexion.prepareStatement(sqlJoin1);
+psJoin1.setInt(1, 10);
+ResultSet rsJoin1 = psJoin1.executeQuery();
+
+while (rsJoin1.next()) {
+    System.out.printf("%s (%s) -> %s en %s%n",
+            rsJoin1.getString("apellido"),
+            rsJoin1.getString("oficio"),
+            rsJoin1.getString("dnombre"),
+            rsJoin1.getString("loc"));
+}
+rsJoin1.close();
+psJoin1.close();
+
+// Ejemplo 2: LEFT JOIN para ver todos los departamentos, incluso los que no tienen empleados (ej. 40)
+String sqlJoin2 = "SELECT d.dept_no, d.dnombre, e.apellido "
+                + "FROM departamentos d "
+                + "LEFT JOIN empleados e ON d.dept_no = e.dept_no "
+                + "ORDER BY d.dept_no";
+
+Statement stJoin2 = conexion.createStatement();
+ResultSet rsJoin2 = stJoin2.executeQuery(sqlJoin2);
+while (rsJoin2.next()) {
+    System.out.printf("Depto %d (%s): %s%n",
+            rsJoin2.getInt("dept_no"),
+            rsJoin2.getString("dnombre"),
+            rsJoin2.getString("apellido")); // sera null si no hay empleados
+}
+rsJoin2.close();
+stJoin2.close();
+
+
+--------------------------------------------------------------------------------
+6. SUBCONSULTAS (WHERE, IN, ESCALARES)
+--------------------------------------------------------------------------------
+// Ejemplo 1: Empleados que ganan mas que la media salarial de toda la empresa
+String sqlSubMedia = "SELECT apellido, salario FROM empleados "
+                   + "WHERE salario > (SELECT AVG(salario) FROM empleados)";
+
+Statement stSub1 = conexion.createStatement();
+ResultSet rsSub1 = stSub1.executeQuery(sqlSubMedia);
+while (rsSub1.next()) {
+    System.out.printf("%s cobra %.2f (por encima de la media)%n",
+            rsSub1.getString("apellido"), rsSub1.getFloat("salario"));
+}
+rsSub1.close();
+stSub1.close();
+
+// Ejemplo 2: Empleados que trabajan en departamentos ubicados en SEVILLA o MADRID
+String sqlSubIn = "SELECT apellido, oficio, dept_no FROM empleados "
+                + "WHERE dept_no IN (SELECT dept_no FROM departamentos WHERE loc IN ('SEVILLA', 'MADRID'))";
+
+Statement stSub2 = conexion.createStatement();
+ResultSet rsSub2 = stSub2.executeQuery(sqlSubIn);
+while (rsSub2.next()) {
+    System.out.printf("%s - %s (Depto %d)%n",
+            rsSub2.getString("apellido"),
+            rsSub2.getString("oficio"),
+            rsSub2.getInt("dept_no"));
+}
+rsSub2.close();
+stSub2.close();
+
+
+--------------------------------------------------------------------------------
+7. FUNCIONES DE AGREGACION: AVG (MEDIA), MAX, MIN Y COUNT
+--------------------------------------------------------------------------------
+// Ejemplo 1: Salario maximo, minimo, medio y total de empleados en una sola consulta
+String sqlStats = "SELECT "
+                + "MAX(salario) AS max_sal, "
+                + "MIN(salario) AS min_sal, "
+                + "AVG(salario) AS media_sal, "
+                + "COUNT(*) AS total_emp "
+                + "FROM empleados";
+
+Statement stStats = conexion.createStatement();
+ResultSet rsStats = stStats.executeQuery(sqlStats);
+
+if (rsStats.next()) {
+    System.out.printf("Maximo: %.2f | Minimo: %.2f | Media: %.2f | Total: %d%n",
+            rsStats.getFloat("max_sal"),
+            rsStats.getFloat("min_sal"),
+            rsStats.getDouble("media_sal"),
+            rsStats.getInt("total_emp"));
+}
+rsStats.close();
+stStats.close();
+
+// Ejemplo 2: Estadisticas agrupadas por departamento (GROUP BY)
+String sqlPorDepto = "SELECT dept_no, "
+                   + "COUNT(*) AS num_emp, "
+                   + "MIN(salario) AS min_sal, "
+                   + "MAX(salario) AS max_sal, "
+                   + "AVG(salario) AS media_sal "
+                   + "FROM empleados "
+                   + "GROUP BY dept_no";
+
+Statement stDepto = conexion.createStatement();
+ResultSet rsDepto = stDepto.executeQuery(sqlPorDepto);
+
+while (rsDepto.next()) {
+    System.out.printf("Depto %d -> Empleados: %d | Min: %.2f | Max: %.2f | Media: %.2f%n",
+            rsDepto.getInt("dept_no"),
+            rsDepto.getInt("num_emp"),
+            rsDepto.getFloat("min_sal"),
+            rsDepto.getFloat("max_sal"),
+            rsDepto.getDouble("media_sal"));
+}
+rsDepto.close();
+stDepto.close();
+
+
+--------------------------------------------------------------------------------
+8. ERRORES TIPICOS Y COMO RESOLVERLOS RAPIDO
+--------------------------------------------------------------------------------
+-- 1) Access denied for user '...'@'172.1x.0.1' (using password: YES)
+--    Causa: MySQL en Docker rechaza el host o la clave no coincide.
+--    Solucion: Crear/alterar el usuario con host '%' y dar GRANT ALL PRIVILEGES.
+
+-- 2) No operations allowed after connection closed
+--    Causa: Se usa conexion / Statement / ResultSet despues de llamara .close().
+--    Solucion: Revisar el orden y cerrar siempre al final del bloque.
+
+-- 3) Duplicate entry '...' for key '...PRIMARY'
+--    Causa: Intentas insertar una clave primaria (emp_no o dept_no) que ya existe.
+--    Solucion: Usar otro ID o borrar el registro de prueba antes de repetir.
+
+-- 4) IndexOutOfBoundsException en PreparedStatement (setInt / setString...)
+--    Causa: El indice no coincide con el numero de '?' de la consulta (empiezan en 1).
+--    Solucion: Contar las '?' de izquierda a derecha y revisar los tipos de dato.

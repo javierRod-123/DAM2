@@ -29,7 +29,7 @@ public class Ejercicio2 {
 				String apellido = rs.getString("apellido");
 				float salario = rs.getFloat("salario");
 
-				System.out.printf("Apellido: %-10s | Salario: %.2f%n", apellido, salario);
+				System.out.printf("Apellido: "+ apellido+" | Salario:" + salario);
 			}
 
 			rs.close();

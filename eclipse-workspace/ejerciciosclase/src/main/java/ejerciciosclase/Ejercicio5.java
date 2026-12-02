@@ -28,15 +28,15 @@ public class Ejercicio5 {
 				ps.setString(3, "SEVILLA");
 				ps.executeUpdate();
 				System.out.println("Preparada inserción del departamento 50...");
-
-				ps.setInt(1, 10);
+				
+				ps.setInt(1, 60);
 				ps.setString(2, "LOGÍSTICA");
 				ps.setString(3, "MÁLAGA");
 				ps.executeUpdate();
-				System.out.println("Preparada inserción del departamento 10...");
+				System.out.println("Preparada inserción del departamento 60...");
 
 				conexion.commit();
-				System.out.println("Transacción confirmada (COMMIT): todos los departamentos se han insertado.");
+				System.out.println("Transacción confirmada (COMMIT): departamentos 50 y 60 insertados.");
 
 			} catch (SQLException ex) {
 				System.out.println("Error durante la transacción. Se hace ROLLBACK: " + ex.getMessage());
